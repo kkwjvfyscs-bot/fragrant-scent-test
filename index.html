@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>나만의 향수 찾기</title>
-<meta name="claude:search" content="심리테스트처럼 8개의 질문에 네 가지 보기 중 하나를 고르면 사용자의 이미지에 맞는 향 계열과 향수를 추천해 주는 웹앱입니다. 답을 고를 때마다 향수병에 색이 한 층씩 채워지고, 결과 화면에서 향 타입별 일러스트, 향 성향 그래프와 코사인 유사도로 계산한 추천 향수 세 개를 보여 줍니다. 향수 추천 테스트, 퍼퓸 심리테스트라고도 부를 수 있습니다.">
+<meta name="claude:search" content="심리테스트처럼 8개의 질문에 네 가지 보기 중 하나를 고르면 사용자의 이미지에 맞는 향 계열, 어울리는 향과 어울리지 않는 향 노트, 향수를 추천해 주는 웹앱입니다. 답을 고를 때마다 향수병에 색이 한 층씩 채워지고, 결과 화면에서 향 타입별 일러스트, 향 성향 그래프와 코사인 유사도로 계산한 추천 향수 세 개를 보여 줍니다. 향수 추천 테스트, 퍼퓸 심리테스트라고도 부를 수 있습니다.">
 <meta name="description" content="8개의 질문으로 알아보는 나와 닮은 향기. 심리테스트처럼 답하면 내 향 타입과 어울리는 향수 3가지를 추천해 드려요.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kkwjvfyscs-bot.github.io/fragrant-scent-test/">
@@ -116,6 +116,18 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 .row .t span{display:block;height:100%;border-radius:9px}
 .row em{font-style:normal;text-align:right;color:var(--mute)}
 .res h3{font-size:24px;margin:40px 0 16px}
+.match{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.mc{border-radius:28px;padding:24px 24px 22px;border:1px solid var(--line);background:var(--card)}
+.mc.good{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 14%,var(--card)),var(--card) 70%);border-color:color-mix(in srgb,var(--c) 30%,var(--line))}
+.mc h4{margin:0 0 6px;font-family:"Gowun Dodum",sans-serif;font-weight:400;font-size:20px;display:flex;align-items:center;gap:10px}
+.mc h4 i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.mc.bad h4 i{background:none;border:2px solid var(--mute)}
+.mc p{margin:0 0 14px;color:var(--mute);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{padding:6px 14px;border-radius:999px;font-size:14px;background:var(--card);border:1px solid color-mix(in srgb,var(--c) 35%,var(--line))}
+.mc.bad .chips span{color:var(--mute);border-style:dashed;border-color:var(--line)}
+.later{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);font-size:14px;color:var(--mute)}
+.later b{color:var(--ink);font-weight:500}
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .pick{background:var(--card);border:1px solid var(--line);border-radius:32px;overflow:hidden;box-shadow:0 30px 60px -40px rgba(60,20,50,.35);transition:transform .25s}
 .pick:hover{transform:translateY(-4px)}
@@ -164,6 +176,8 @@ details p{font-size:15px;color:var(--mute);margin:10px 0 0}
       <div class="rows" id="rRows"></div>
     </div>
   </div>
+  <h3>나랑 어울리는 향, 어울리지 않는 향</h3>
+  <div class="match" id="rMatch"></div>
   <h3>이런 향수가 잘 어울릴 거예요</h3>
   <div class="picks" id="rPicks"></div>
   <h3>다른 향기 친구들도 만나 보세요</h3>
@@ -204,6 +218,15 @@ const Q=[
 ];
 // 향수 벡터 순서: citrus, floral, green, woody, musk, amber
 // 5번째 칸에 사진 주소를 넣으면(예: 'img/santal33.jpg') 일러스트 대신 그 사진이 표시돼요.
+// 향 계열별 대표 노트와 '궁합' 문구
+const NOTE={
+ citrus:{n:['레몬','베르가못','자몽','만다린','라임'],g:'맑고 톡 터지는 산뜻함이 당신의 밝은 첫인상을 그대로 살려 줘요.',b:'톡 쏘는 산미가 강한 시트러스는 당신에게 조금 가볍고 날카롭게 느껴질 수 있어요.'},
+ floral:{n:['장미','자스민','프리지아','피오니','튜베로즈'],g:'부드럽게 피어나는 꽃향기가 당신의 다정한 결을 더 섬세하게 보여 줘요.',b:'꽃향기가 진하게 피어오르는 플로럴은 당신에게 조금 달고 화려하게 느껴질 수 있어요.'},
+ green:{n:['무화과 잎','바질','녹차','바다 소금','대나무'],g:'풀잎과 바람 같은 투명함이 당신의 여유로운 분위기와 자연스럽게 어울려요.',b:'풀잎처럼 쌉싸름한 그린 향은 당신에게 조금 차갑고 밋밋하게 느껴질 수 있어요.'},
+ woody:{n:['샌달우드','시더우드','베티버','파출리','오크모스'],g:'묵직하고 따뜻한 나무 향이 당신의 차분한 깊이를 단단하게 받쳐 줘요.',b:'묵직한 나무 향은 당신에게 조금 무겁고 어둡게 느껴질 수 있어요.'},
+ musk:{n:['화이트 머스크','코튼','파우더','앰브레트','알데하이드'],g:'살결처럼 포근한 머스크가 당신의 편안한 온기를 은은하게 남겨 줘요.',b:'살결처럼 잔잔한 머스크는 당신에게 조금 심심하고 흐릿하게 느껴질 수 있어요.'},
+ amber:{n:['바닐라','앰버','통카빈','사프란','시나몬'],g:'달콤하고 깊은 잔향이 당신의 신비로운 매력을 오래 기억에 남겨 줘요.',b:'달콤하고 진한 앰버·바닐라는 당신에게 조금 답답하고 무겁게 느껴질 수 있어요.'}
+};
 const P=[
  ['Lime Basil & Mandarin','조 말론 런던',[1,0,.5,.2,0,0],'라임과 바질이 어우러진 싱그러운 시트러스'],
  ['Colonia','아쿠아 디 파르마',[.9,.3,.2,.3,.2,0],'베르가못과 라벤더의 클래식한 코롱'],
@@ -383,6 +406,11 @@ function result(){
   $('rGal').innerHTML=K.map(k=>`<button data-k="${k}" class="${k===mine?'me':''}">${art(k)}<span>${F[k].p}<small>${F[k].n}${k===mine?' · 나의 타입':''}</small></span></button>`).join('');
   $('rGal').querySelectorAll('button').forEach(b=>b.onclick=()=>{showType(b.dataset.k);($('rArt').offsetParent?$('rArt'):$('rTag')).scrollIntoView({behavior:'smooth',block:'start'})});
   showType(mine);
+  const low=order[order.length-1],worst=P.map(p=>({p,m:cos(u,p[2])})).sort((a,b)=>a.m-b.m)[0];
+  const chips=(k,n)=>NOTE[k].n.slice(0,n).map(x=>`<span>${x}</span>`).join('');
+  $('rMatch').innerHTML=`<article class="mc good" style="--c:${f.c}"><h4><i></i>나랑 잘 어울리는 향</h4><p>${NOTE[order[0]].g} 여기에 ${sub.n} 노트가 살짝 겹치면 더 당신다워져요.</p><div class="chips">${chips(order[0],5)}${chips(order[1],2)}</div></article>
+  <article class="mc bad" style="--c:${F[low].c}"><h4><i></i>나와는 조금 거리가 먼 향</h4><p>${NOTE[low].b} 시향할 때 아래 노트가 강하게 느껴진다면 한 번 더 고민해 보세요.</p><div class="chips">${chips(low,5)}</div>
+  <div class="later">지금은 아껴 두고 나중에 도전해 볼 향수 · <b>${worst.p[1]} ${worst.p[0]}</b></div></article>`;
   mineDesc=f.d+` 그리고 그 안쪽에는 ${sub.n}의 결도 은은하게 흐르고 있어요. 두 향을 살짝 겹쳐 뿌려 보면, 조금 더 당신다운 향이 완성될 거예요.`;$('rDesc').textContent=mineDesc;
   $('rRows').innerHTML=order.map(k=>{const v=Math.round(s[k]/tot*100);return `<div class="row"><span>${F[k].n}</span><div class="t"><span style="width:${v}%;background:${F[k].c}"></span></div><em>${v}%</em></div>`}).join('');
   $('rPicks').innerHTML=picks.map((x,i)=>`<article class="pick"><div class="ph">${photo(x.p,i)}</div><div class="bd"><div class="rk">${["딱 내 향기","이것도 잘 어울려요","이것도 한번 맡아 보세요"][i]}</div><h4>${x.p[0]}</h4><div class="br">${x.p[1]}</div><p>${x.p[3]}</p><div class="m">취향 일치도 ${Math.round(x.m*100)}%<i><b style="width:${Math.round(x.m*100)}%"></b></i></div></div></article>`).join('');
